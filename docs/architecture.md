@@ -28,22 +28,30 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 ## Implementation decisions
 
-Record your plan here before editing code.
-
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep route components in `octofit-tracker/frontend/src/components`, use the shared API client for `/api` requests, and give every capability route explicit loading, success, empty, and accessible error states.
+- Logic tier decision: Keep Express route handlers thin and put validation, aggregation, and workout-selection rules in `octofit-tracker/backend/src/services/octofitService.ts`. Never expose raw Mongoose cast errors; convert invalid IDs and missing resources into deliberate 4xx responses.
+- Data tier decision: Define required, typed Mongoose fields in `octofit-tracker/backend/src/models`; seed representative users, teams, activities, and workouts while preserving unrelated records and making repeated seeds idempotent.
+- Activity tracking approach: Validate `userId` and `teamId` as ObjectIds and verify that both referenced records exist. Store `user`, `team`, `type`, `minutes`, computed `points`, and `occurredAt`; return `400` for invalid input and `201` for creation.
+- Team management approach: Require `name` and `mascot`, default `members` to an empty array, and retain submitted member IDs as ObjectIds. Reject missing names with `400`.
+- Leaderboard approach: Aggregate activity `points` by team, join each team name, sort descending by `totalPoints`, and add a 1-based rank. Preserve deterministic order for ties if a tie rule is added later.
+- Workout suggestions approach: Resolve the user by email, inspect that user's recent activity and `fitnessGoal`, and select the workout whose focus matches the goal or recent activity pattern. Include a human-readable reason and return `404` for unknown emails.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run the smallest relevant suite after completing the corresponding tier, then run builds as integration checks.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+1. Data tier: `npm run test:data --prefix octofit-tracker/backend`
+   - Exercises Mongoose validation and idempotent seed behavior.
+   - Current result: 4 failures and 1 pass. Validation is missing for `User`, `Team`, `Activity`, and `Workout`; the seed test currently passes.
+2. Logic tier: `npm run test:api --prefix octofit-tracker/backend`
+   - Exercises activity and team creation, deliberate invalid-input responses, leaderboard aggregation, and personalized suggestions.
+   - Current result: 4 failures. Activity and team POST routes need implementation, leaderboard needs aggregation, and workout suggestions need user/activity-aware selection.
+3. Presentation tier: `npm test --prefix octofit-tracker/frontend`
+   - Exercises route rendering, API loading states, empty states, failures, and workout requests.
+   - Current result: 15 failures because the capability routes still render implementation-pending placeholders.
+4. Backend build: `npm run build --prefix octofit-tracker/backend`
+   - Checks the Express/TypeScript implementation with `tsc --noEmit`.
+   - Current result: passes.
+5. Frontend build: `npm run build --prefix octofit-tracker/frontend`
+   - Checks React/TypeScript and creates the Vite production bundle.
+   - Current result: passes.
