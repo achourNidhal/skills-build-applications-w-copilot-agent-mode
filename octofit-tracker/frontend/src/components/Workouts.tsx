@@ -1,3 +1,4 @@
+import { getJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 
 type WorkoutSuggestion = {
@@ -9,11 +10,16 @@ type WorkoutSuggestion = {
   reason?: string;
 };
 
-export default function Workouts() {
-  const email = 'mona@example.com';
-  const state = useApiResource<{ suggestions: WorkoutSuggestion[] }>(
-    `/api/workouts/suggestions/${encodeURIComponent(email)}`,
+const userEmail = 'mona@example.com';
+
+function loadWorkoutSuggestions() {
+  return getJson<{ suggestions: WorkoutSuggestion[] }>(
+    `/api/workouts/suggestions/${encodeURIComponent(userEmail)}`,
   );
+}
+
+export default function Workouts() {
+  const state = useApiResource(loadWorkoutSuggestions);
 
   return (
     <section className="card h-100">

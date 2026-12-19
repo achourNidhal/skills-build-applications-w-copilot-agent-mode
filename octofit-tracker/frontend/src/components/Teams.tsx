@@ -1,3 +1,4 @@
+import { getJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 
 type Team = {
@@ -7,8 +8,12 @@ type Team = {
   members?: string[];
 };
 
+function loadTeams() {
+  return getJson<{ teams: Team[] }>('/api/teams');
+}
+
 export default function Teams() {
-  const state = useApiResource<{ teams: Team[] }>('/api/teams');
+  const state = useApiResource(loadTeams);
 
   return (
     <section className="card h-100">
